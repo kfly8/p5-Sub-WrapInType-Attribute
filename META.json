@@ -4,13 +4,13 @@
       "kfly8 <kfly@cpan.org>"
    ],
    "dynamic_config" : 0,
-   "generated_by" : "Minilla/v3.1.12, CPAN::Meta::Converter version 2.150010",
+   "generated_by" : "Minilla/v3.3.2",
    "license" : [
       "perl_5"
    ],
    "meta-spec" : {
       "url" : "http://search.cpan.org/perldoc?CPAN::Meta::Spec",
-      "version" : 2
+      "version" : "2"
    },
    "name" : "Sub-WrapInType-Attribute",
    "no_index" : {
@@ -47,7 +47,7 @@
             "Sub::Util" : "0",
             "Sub::WrapInType" : "0.07",
             "namespace::autoclean" : "0",
-            "perl" : "v5.14.0"
+            "perl" : "v5.24.0"
          }
       },
       "test" : {
@@ -64,12 +64,12 @@
       "homepage" : "https://github.com/kfly8/p5-Sub-WrapInType-Attribute",
       "repository" : {
          "type" : "git",
-         "url" : "git://github.com/kfly8/p5-Sub-WrapInType-Attribute.git",
+         "url" : "https://github.com/kfly8/p5-Sub-WrapInType-Attribute.git",
          "web" : "https://github.com/kfly8/p5-Sub-WrapInType-Attribute"
       }
    },
-   "version" : "0.02",
+   "version" : "v0.20.0",
    "x_authority" : "cpan:KFLY",
-   "x_serialization_backend" : "JSON::PP version 4.04",
+   "x_serialization_backend" : "JSON::PP version 4.16",
    "x_static_install" : 1
 }

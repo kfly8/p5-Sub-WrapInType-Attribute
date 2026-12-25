@@ -1,9 +1,9 @@
 package Sub::WrapInType::Attribute;
-use v5.14.0;
+use v5.24.0;
 use strict;
 use warnings;
 
-our $VERSION = "0.02";
+our $VERSION = "v0.20.0";
 
 use Attribute::Handlers;
 use B::Hooks::EndOfScope;
