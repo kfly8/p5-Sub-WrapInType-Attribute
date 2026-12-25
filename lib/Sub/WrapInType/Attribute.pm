@@ -25,17 +25,44 @@ sub import {
     {
         # allow importing package to use attribute
         no strict qw(refs);
-        my $MODIFY_CODE_ATTRIBUTES = \&Attribute::Handlers::UNIVERSAL::MODIFY_CODE_ATTRIBUTES;
-        *{"${pkg}::MODIFY_CODE_ATTRIBUTES"} = $MODIFY_CODE_ATTRIBUTES;
+        _install_attribute_handler($pkg);
         *{"${pkg}::_ATTR_CODE_WrapSub"} = $class->can('WrapSub');
         *{"${pkg}::_ATTR_CODE_WrapMethod"} = $class->can('WrapMethod');
     }
 
-    on_scope_end {
-        while (my $args = shift @INSTALL_ARGS) {
-            $class->_install(@$args);
-        }
+    on_scope_end { _install_declared() };
+    return;
+}
+
+my %HANDLER;
+
+sub _install_attribute_handler {
+    my ($pkg) = @_;
+    my $handler = \&Attribute::Handlers::UNIVERSAL::MODIFY_CODE_ATTRIBUTES;
+    my $own = $pkg->can('MODIFY_CODE_ATTRIBUTES') // $handler;
+    return if $HANDLER{$own} && $own != $handler; # imported again
+
+    # A package may have its own handler, which keeps receiving the other attributes
+    my $installed = $own == $handler ? $handler : sub {
+        my ($target, $code, @attrs) = @_;
+        my @ours = grep { /\AWrap(?:Sub|Method)\b/ } @attrs;
+        my @others = grep { !/\AWrap(?:Sub|Method)\b/ } @attrs;
+        @others = $own->($target, $code, @others) if @others;
+        @_ = ($target, $code, @ours, @others);
+        goto &$handler; # it reads the place of the declaration from its caller
     };
+    $HANDLER{$installed} = 1;
+
+    no strict qw(refs);
+    no warnings qw(redefine);
+    *{"${pkg}::MODIFY_CODE_ATTRIBUTES"} = $installed;
+    return;
+}
+
+sub _install_declared {
+    while (my $args = shift @INSTALL_ARGS) {
+        __PACKAGE__->_install(@$args);
+    }
     return;
 }
 
@@ -47,6 +74,7 @@ sub WrapSub :ATTR(CODE,BEGIN) {
         skip_invocant => 0,
     };
     push @INSTALL_ARGS => [$opts, $pkg, @args];
+    on_scope_end { _install_declared() };
     return;
 }
 
@@ -58,6 +86,7 @@ sub WrapMethod :ATTR(CODE,BEGIN) {
         skip_invocant => 1,
     };
     push @INSTALL_ARGS => [$opts, $pkg, @args];
+    on_scope_end { _install_declared() };
     return;
 }
 
