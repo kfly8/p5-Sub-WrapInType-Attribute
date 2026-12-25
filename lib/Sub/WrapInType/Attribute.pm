@@ -47,6 +47,10 @@ sub _install_attribute_handler {
         my ($target, $code, @attrs) = @_;
         my @ours = grep { /\AWrap(?:Sub|Method)\b/ } @attrs;
         my @others = grep { !/\AWrap(?:Sub|Method)\b/ } @attrs;
+        unless (@ours) {
+            @_ = ($target, $code, @others);
+            goto &$own; # it sees the same caller as without this module
+        }
         @others = $own->($target, $code, @others) if @others;
         @_ = ($target, $code, @ours, @others);
         goto &$handler; # it reads the place of the declaration from its caller
@@ -66,6 +70,22 @@ sub _install_declared {
     return;
 }
 
+sub _declare {
+    my ($declared) = @_;
+    push @INSTALL_ARGS => $declared;
+
+    on_scope_end {
+        my (undef, undef, undef, $code) = @$declared;
+        # A forward declaration has no body yet, and waits for the scope of the import
+        return unless defined &$code;
+        my @rest = grep { $_ != $declared } @INSTALL_ARGS;
+        return if @rest == @INSTALL_ARGS; # installed by the scope of the import
+        @INSTALL_ARGS = @rest;
+        __PACKAGE__->_install(@$declared);
+    };
+    return;
+}
+
 sub WrapSub :ATTR(CODE,BEGIN) {
     my ($pkg, @args) = @_;
 
@@ -73,8 +93,7 @@ sub WrapSub :ATTR(CODE,BEGIN) {
         check => $CHECK{$pkg} // $DEFAULT_CHECK,
         skip_invocant => 0,
     };
-    push @INSTALL_ARGS => [$opts, $pkg, @args];
-    on_scope_end { _install_declared() };
+    _declare([$opts, $pkg, @args]);
     return;
 }
 
@@ -85,8 +104,7 @@ sub WrapMethod :ATTR(CODE,BEGIN) {
         check => $CHECK{$pkg} // $DEFAULT_CHECK,
         skip_invocant => 1,
     };
-    push @INSTALL_ARGS => [$opts, $pkg, @args];
-    on_scope_end { _install_declared() };
+    _declare([$opts, $pkg, @args]);
     return;
 }
 

@@ -30,6 +30,28 @@ like dies { Later::number() }, qr/Int/, '... and checked';
 
 is \@Own::seen, [qw(Local Local Local)], 'the handler of the package receives the other attributes';
 isa_ok \&Own::wrapped, ['Sub::WrapInType'], 'WrapSub with an own handler';
-is Own::both(), 2, 'both attributes on one sub';
+isa_ok \&Own::both, ['Sub::WrapInType'], 'both attributes on one sub';
+is Own::both(), 2, '... which returns its value';
+
+{
+    package Forward;
+    use Sub::WrapInType::Attribute;
+    use Types::Standard -types;
+    sub outer :WrapSub([] => Int);
+    { sub inner :WrapSub([] => Int) { 1 } }
+    sub outer { 'not a number' }
+}
+
+isa_ok \&Forward::outer, ['Sub::WrapInType'], 'a forward declaration is wrapped with its body';
+like dies { Forward::outer() }, qr/Int/, '... and checked';
+
+{
+    package Caller;
+    our @from;
+    sub MODIFY_CODE_ATTRIBUTES { push @from, (caller 1)[0]; return }
+    use Sub::WrapInType::Attribute;
+}
+{ package Caller; sub a :Local {} }
+is \@Caller::from, ['Caller'], 'the handler sees the declaring package as its caller';
 
 done_testing;
