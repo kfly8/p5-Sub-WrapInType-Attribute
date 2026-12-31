@@ -2,6 +2,8 @@ Revision history for Perl extension Sub-WrapInType-Attribute
 
 {{$NEXT}}
 
+    - Build with ExtUtils::MakeMaker instead of Module::Build::Tiny
+
 v0.21.1 2026-12-28T02:35:56Z
 
 v0.21.0 2026-12-25T14:48:57Z
